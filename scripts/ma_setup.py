@@ -28,6 +28,14 @@ import urllib.request
 
 URL = os.environ.get('HIFIMATE_MA_URL', 'http://127.0.0.1:8095')   # MA's own port (host network)
 RESERVED = {'hifimate-ctrl', 'homeassistant_system_user'}
+# MA 2.11 only keeps its first-time setup open for 15 minutes after it starts
+# and answers 403 with this message afterwards; a restart opens it again.
+WINDOW_CLOSED = 2
+_TIMEOUT_MARK = b'not completed within'
+
+
+class SetupWindowClosed(RuntimeError):
+    """MA's first-time setup page was closed before an owner was made."""
 
 
 def invalid_username(username):
@@ -39,6 +47,14 @@ def invalid_username(username):
     return None
 
 
+def _timed_out(error):
+    try:
+        body = error.read(1 << 16) or b''
+    except OSError:
+        body = b''
+    return _TIMEOUT_MARK in body.lower()
+
+
 def needs_setup(url=URL, opener=urllib.request.urlopen, wait=60, clock=time.monotonic, sleep=time.sleep):
     """True while MA has no user (it serves /setup), False once it has one (403)."""
     deadline = clock() + wait
@@ -48,6 +64,9 @@ def needs_setup(url=URL, opener=urllib.request.urlopen, wait=60, clock=time.mono
                 return response.status == 200
         except urllib.error.HTTPError as error:
             if error.code == 403:
+                if _timed_out(error):
+                    raise SetupWindowClosed('Music Assistant 的首次设置窗口已关闭：'
+                                            '它启动 15 分钟内没有创建管理员，重启 Music Assistant 后再试')
                 return False
             last = error
         except OSError as error:                 # still starting
@@ -65,6 +84,9 @@ def create(username, password, url=URL, opener=urllib.request.urlopen):
         with opener(request, timeout=30) as response:
             reply = json.loads(response.read(1 << 16) or b'{}')
     except urllib.error.HTTPError as error:
+        if error.code == 403 and _timed_out(error):
+            raise SetupWindowClosed('Music Assistant 的首次设置窗口已关闭：'
+                                    '它启动 15 分钟内没有创建管理员，重启 Music Assistant 后再试') from None
         try:
             reply = json.loads(error.read(1 << 16) or b'{}')
         except ValueError:
@@ -117,6 +139,9 @@ def main(argv=None, interactive=None):
                   file=sys.stderr)
             return 1
         create(*answer, url=args.url)
+    except SetupWindowClosed as error:
+        print(f'未能创建 Music Assistant 用户：{error}', file=sys.stderr)
+        return WINDOW_CLOSED
     except (RuntimeError, OSError, ValueError) as error:
         print(f'未能创建 Music Assistant 用户：{error}', file=sys.stderr)
         return 1

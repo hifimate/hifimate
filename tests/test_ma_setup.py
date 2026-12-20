@@ -102,3 +102,20 @@ def test_main_creates_the_owner_from_the_environment(monkeypatch, capsys, no_adm
     monkeypatch.setattr(ma_setup, 'needs_setup', lambda url: False)
     assert ma_setup.main(['--non-interactive']) == 0 and len(made) == 1
     assert '忽略' in capsys.readouterr().err
+
+
+def test_setup_window_closed_is_not_mistaken_for_an_existing_owner():
+    expired = b'<html>Setup was not completed within 15 minutes of Music Assistant starting.</html>'
+    def page(url, timeout): raise http_error(403, expired)
+    with pytest.raises(ma_setup.SetupWindowClosed):
+        ma_setup.needs_setup(opener=page)
+    def post(request, timeout): raise http_error(403, expired)
+    with pytest.raises(ma_setup.SetupWindowClosed):
+        ma_setup.create('alice', 'long enough', opener=post)
+
+
+def test_main_reports_a_closed_setup_window(monkeypatch, capsys, no_admin):
+    def closed(url): raise ma_setup.SetupWindowClosed('closed')
+    monkeypatch.setattr(ma_setup, 'needs_setup', closed)
+    assert ma_setup.main(['--non-interactive']) == ma_setup.WINDOW_CLOSED == 2
+    assert 'closed' in capsys.readouterr().err

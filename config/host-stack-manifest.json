@@ -149,7 +149,7 @@
   "compose_projects": {
     "music-assistant": {
       "file": "music-assistant/compose.yml",
-      "image": "ghcr.io/neqq3/ma-custom-loader-amd64:2.10.9",
+      "image": "ghcr.io/neqq3/ma-custom-loader-amd64:2.11.1",
       "requires": [
         "docker engine",
         "docker compose v2 (up --wait)"

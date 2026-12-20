@@ -2,7 +2,7 @@ name: hifimate-music-assistant
 
 services:
   server:
-    image: ${MUSIC_ASSISTANT_IMAGE:-ghcr.io/neqq3/ma-custom-loader-amd64:2.10.9}
+    image: ${MUSIC_ASSISTANT_IMAGE:-ghcr.io/neqq3/ma-custom-loader-amd64:2.11.1}
     container_name: ${MUSIC_ASSISTANT_CONTAINER_NAME:-hifimate-music-assistant}
     restart: unless-stopped
     # The official MPD provider reaches the host's loopback-only MPD on :6601.

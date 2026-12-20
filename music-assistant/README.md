@@ -5,7 +5,7 @@
 [Music Assistant](https://www.music-assistant.io/)（下文简称 MA）管理本地曲库和流媒体音乐源，用网页或手机播放、排队。
 
 HiFiMate 部署的是 [neqq3](https://github.com/neqq3) 维护的 [Music Assistant Custom Loader](https://github.com/neqq3/ma_custom_loader)
-（官方 MA 2.10.9 镜像加上启动时加载自定义音乐源的能力，不修改 MA 本身），以及同一项目的音乐源订阅器。感谢 Music Assistant 团队和 neqq3。
+（官方 MA 2.11.1 镜像加上启动时加载自定义音乐源的能力，不修改 MA 本身），以及同一项目的音乐源订阅器。感谢 Music Assistant 团队和 neqq3。
 
 HiFiMate 默认一起部署它，并做了这些整合：
 
@@ -131,7 +131,7 @@ sudo docker compose start server
 
 ## 升级 MA
 
-HiFiMate 使用经过验证的 MA 2.10.9。镜像版本写在 `.env` 里，重新安装和 `hifimate upgrade` 都不会改动它。
+HiFiMate 使用经过验证的 MA 2.11.1。镜像版本写在 `.env` 里；重新安装和 `hifimate upgrade` 会把仍在 HiFiMate 上一个默认版本（2.10.9）上的 `.env` 升到 2.11.1，其他版本不会改动。
 想自己换版本时（兼容性需要自己确认）：
 
 1. 停止播放，按上一节备份数据。
@@ -151,7 +151,7 @@ HiFiMate 使用经过验证的 MA 2.10.9。镜像版本写在 `.env` 里，重�
 
 | 容器 | 作用 |
 |---|---|
-| `hifimate-music-assistant` | MA 本身（官方 2.10.9 镜像加一个加载自定义音乐源的启动脚本） |
+| `hifimate-music-assistant` | MA 本身（官方 2.11.1 镜像加一个加载自定义音乐源的启动脚本） |
 | `hifimate-music-assistant-web` | 网页入口（nginx）：MA 网页、控制页、频谱、房间校正 |
 | `hifimate-ncm-api` | 网易云音乐接口，用于歌词 |
 | `hifimate-migu-api` | 咪咕音乐接口，用于咪咕音乐源和歌词；安装时在本机构建 |

@@ -21,7 +21,7 @@ SETTINGS = "settings.json"
 
 
 def _provider() -> dict[str, object]:
-    """Return the raw provider shape used by Music Assistant 2.10.9."""
+    """Return the raw provider shape used by Music Assistant 2.11.1."""
     return {
         "values": {},
         "type": "plugin",

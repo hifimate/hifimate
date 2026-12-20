@@ -115,7 +115,7 @@ sudo hifimate pair
 ### Music Assistant
 
 HiFiMate 使用的不是 Music Assistant 原版，而是 [neqq3](https://github.com/neqq3) 维护的
-[Music Assistant Custom Loader](https://github.com/neqq3/ma_custom_loader)：它基于官方 Music Assistant 2.10.9 镜像，
+[Music Assistant Custom Loader](https://github.com/neqq3/ma_custom_loader)：它基于官方 Music Assistant 2.11.1 镜像，
 只增加了启动时加载自定义音乐源的能力，不修改 MA 本身的代码。感谢 [Music Assistant](https://www.music-assistant.io/) 团队和 neqq3 的工作。
 
 可以使用的音乐源：

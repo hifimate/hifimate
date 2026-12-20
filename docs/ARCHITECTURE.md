@@ -240,13 +240,13 @@ Shairport 默认在所有网卡（包括 docker0、Compose 网桥、lo）上广�
 MA 的官方 MPD Players provider 连接 `127.0.0.1:6601`，MPD 下载 MA 发布的 HTTP 音频流（8097）并输出到 `music_assistant_dlna_in`
 （名称沿用早期设计，现在与 DLNA 无关）。MA 和 nginx 用 host 网络，所以 loopback 指的就是主机。没有专用的 renderer、SSDP 或网络命名空间。
 
-MPD provider 强制 Flow 模式：整个队列是一路连续的流。Flow 的采样率选 bit perfect 时，跨采样率换曲会重启流，产生一次 stop/play，
+MPD provider 强制 Flow 模式：整个队列是一路连续的流。Flow 的采样率取队列第一首的采样率（按播放器支持的采样率对齐），跨采样率换曲会重启流，产生一次 stop/play，
 HiFiMate 按新会话处理，迟到的旧 stop 受会话隔离保护。MPD 状态无法区分这种自动重启和用户点播放，所以其他输入接管后，
 如果 MA 恰好又重启了流，可能再次抢占；没有加入推测性的延时屏蔽。
 
 ### 7.2 镜像和加载器
 
-默认镜像 `ghcr.io/neqq3/ma-custom-loader-amd64:2.10.9` 是官方 `ghcr.io/music-assistant/server:2.10.9` 的薄包装：启动前把
+默认镜像 `ghcr.io/neqq3/ma-custom-loader-amd64:2.11.1` 是官方 `ghcr.io/music-assistant/server:2.11.1` 的薄包装：启动前把
 `MUSIC_ASSISTANT_CUSTOM_PROVIDERS_DIR` 里的 provider 复制进 MA 的 provider 目录，然后以安装用户的 UID/GID 运行官方入口，不修改 MA 代码。
 安装器每次把随附的 Bilibili、咪咕 provider（`music-assistant/providers/`）复制进这个目录。
 
@@ -265,9 +265,10 @@ HiFiMate 按新会话处理，迟到的旧 stop 受会话隔离保护。MPD 状�
   创建角色为「用户」（只能控制播放器和队列）的 `hifimate-ctrl`，签发十年期令牌写入 `config/ma-token`（0600，不打印）。
   这个用户没有密码，不能登录网页；在 MA 界面里给它设的密码会在重装时清除。令牌剩余超过一年时重装沿用，签发新令牌时旧的作废。
 - **MPD 播放器**（`configure_ma_players.py`，只在 MA 停止时写 `settings.json`）：没有 MPD Players provider 时添加一个，
-  手动地址为 `127.0.0.1:6601`；给 `mpd_127.0.0.1_6601` 补上缺少的设置：WAV、DAC 与 MA 共有的采样率（16 和 24 bit）、
-  Flow 采样率 bit perfect、Native 音量。已有的值不改；添加过的 provider 被用户删除后不再添加（记录在数据目录的
-  `.hifimate-ma-players.json`）。MA 启动后按这些设置创建播放器，与用户在界面里添加的相同（2.10.9 实测）。
+  手动地址为 `127.0.0.1:6601`；给 `mpd_127.0.0.1_6601` 补上缺少的设置：WAV（MA 2.11 里是播放质量 `lossless_uncompressed`）、
+  DAC 与 MA 共有的采样率（16 和 24 bit）、Native 音量。已有的值不改；添加过的 provider 被用户删除后不再添加（记录在数据目录的
+  `.hifimate-ma-players.json`）。MA 2.11 把配置拆成 `players` 和 `player_protocols` 两棵树（MPD 的播放质量和采样率在协议记录里，音量控制在播放器记录里），
+  脚本同时支持 2.10 和 2.11 的结构。MA 启动后按这些设置创建播放器，与用户在界面里添加的相同（2.11.1 实测）。
 - **其他播放器设置**（同一脚本）：MA 会把同一主机的 HiFi DLNA 合并进
   `<名称> AirPlay` 通用播放器，并让它的音量甚至回退播放走 DLNA 这一路，因此禁用其中 HiFiMate 自己的 DLNA 协议（MA 界面里可见、可恢复）；
   把 `<名称> AirPlay` 和 MPD 播放器队列的音量归一化设为 Disabled（仅当仍为 global 或未设置时）。首次安装会等待 MA 发现 `<名称> AirPlay`，最多 120 秒。
@@ -449,7 +450,7 @@ iPhone 只允许 HTTPS 页面使用麦克风。安装时 `tls.py` 生成本地 C
 
 ## 15. 验证状态与已知限制
 
-已经实机验证（Debian 13、一台支持到 768 kHz 的 USB DAC、MA 2.10.9）：
+已经实机验证（Debian 13、一台支持到 768 kHz 的 USB DAC、MA 2.11.1）：
 
 - 192 kHz/24 bit 文件经 MA 播放，PipeWire、DSP、DAC 均为 192 kHz，ALSA 回读 S32_LE，`resampled=false`；Flow 队列 192 ↔ 44.1 kHz 换曲跟随到 DAC。
 - DLNA 与 MA、AirPlay 与 MA 之间双向接管，原来的一路暂停；迟到的旧 stop 不撤销新 owner，停止后不恢复前一路。

@@ -207,7 +207,7 @@ def test_music_assistant_lifecycle_upgrade_and_data_preservation(tmp_path, monke
     ma_env = prefix / "music-assistant/.env"
     assert ma_env.stat().st_mode & 0o777 == 0o600
     assert "MUSIC_ASSISTANT_HTTP_PORT=80" in ma_env.read_text()
-    assert "MUSIC_ASSISTANT_IMAGE=ghcr.io/neqq3/ma-custom-loader-amd64:2.10.9" in ma_env.read_text()
+    assert "MUSIC_ASSISTANT_IMAGE=ghcr.io/neqq3/ma-custom-loader-amd64:2.11.1" in ma_env.read_text()
     assert "MUSIC_ASSISTANT_TZ=" in ma_env.read_text()
     assert "MUSIC_ASSISTANT_NCM_API_IMAGE=moefurina/ncm-api:latest" in ma_env.read_text()
     assert "MUSIC_ASSISTANT_MIGU_API_PORT=3004" in ma_env.read_text()
@@ -217,7 +217,7 @@ def test_music_assistant_lifecycle_upgrade_and_data_preservation(tmp_path, monke
     # third-party provider sources are opt-in: none by default
     assert json.loads(options.read_text())["sources"] == []
     assert "music-assistant/nginx.conf" in (prefix / ".hifimate-install-manifest").read_text()
-    upgraded_env = ma_env.read_text().replace("ma-custom-loader-amd64:2.10.9", "ma-custom-loader-amd64:9.9.9")
+    upgraded_env = ma_env.read_text().replace("ma-custom-loader-amd64:2.11.1", "ma-custom-loader-amd64:9.9.9")
     assert upgraded_env != ma_env.read_text()
     ma_env.write_text(upgraded_env)
     # Subscriber options/state and downloaded providers are runtime-owned and
@@ -432,7 +432,7 @@ def test_ma_reinstall_keeps_env_and_data_and_snapshots_the_previous_config(tmp_p
             "--music-directory", str(tmp_path / "music"))
     assert run(INSTALL, prefix, *args).returncode == 0
     env = prefix / "music-assistant/.env"
-    env.write_text(env.read_text().replace("ma-custom-loader-amd64:2.10.9", "ma-custom-loader-amd64:future") + "# user setting\n")
+    env.write_text(env.read_text().replace("ma-custom-loader-amd64:2.11.1", "ma-custom-loader-amd64:future") + "# user setting\n")
     saved = env.read_bytes()
     (data / ".database").write_bytes(b"user database untouched")
     result = run(INSTALL, prefix, *args)
@@ -562,3 +562,36 @@ def test_a_brief_network_failure_while_pulling_images_is_retried(tmp_path, monke
     assert result.returncode == 0, result.stderr
     assert sum(" pull " in f" {line} " for line in log.read_text().splitlines()) == 2
     assert "trying again" in result.stderr
+
+
+def test_install_restarts_ma_once_when_its_setup_window_closed(tmp_path, monkeypatch, fake_ma):
+    log = fake_docker(tmp_path, monkeypatch)
+    prefix = tmp_path / "prefix"
+    fake_ma.has_user = False
+    fake_ma.expired = 1          # the first /setup is MA 2.11's closed-window 403
+    secret = tmp_path / "ma.pw"
+    secret.write_text("ma owner secret\n")
+    result = run(INSTALL, prefix, "--apply", "--non-interactive", "--with-music-assistant",
+                 "--music-assistant-data-dir", str(tmp_path / "ma-data"), "--music-directory", str(tmp_path / "music"),
+                 "--ma-admin-user", "alice", "--ma-admin-password-file", str(secret))
+    assert result.returncode == 0, result.stderr
+    assert "restart server" in log.read_text()
+    assert fake_ma.created == [("alice", "ma owner secret")]
+
+
+def test_ma_env_on_the_previous_default_moves_to_the_verified_image(tmp_path, monkeypatch):
+    fake_docker(tmp_path, monkeypatch)
+    prefix = tmp_path / "prefix"
+    args = ("--apply", "--with-music-assistant", "--music-assistant-data-dir", str(tmp_path / "data"),
+            "--music-directory", str(tmp_path / "music"))
+    assert run(INSTALL, prefix, *args).returncode == 0
+    env = prefix / "music-assistant/.env"
+    env.write_text(env.read_text().replace("ma-custom-loader-amd64:2.11.1", "ma-custom-loader-amd64:2.10.9"))
+    result = run(INSTALL, prefix, *args)
+    assert result.returncode == 0, result.stderr
+    assert "MUSIC_ASSISTANT_IMAGE=ghcr.io/neqq3/ma-custom-loader-amd64:2.11.1" in env.read_text()
+    # a version the user picked stays
+    picked = env.read_text().replace("ma-custom-loader-amd64:2.11.1", "ma-custom-loader-amd64:2.10.8")
+    env.write_text(picked)
+    assert run(INSTALL, prefix, *args).returncode == 0
+    assert env.read_text() == picked

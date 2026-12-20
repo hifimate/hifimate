@@ -34,11 +34,14 @@ def fake_camilladsp_archive(path, version_text='CamillaDSP 4.1.3 (test)', featur
 
 class FakeMA:
     """MA's /setup: 403 once it has a user (the default), 200 + POST before."""
+    EXPIRED = b'Setup was not completed within 15 minutes of Music Assistant starting. Restart Music Assistant to try again.'
+
     def __init__(self):
         import http.server
         import threading
         fake = self
         self.has_user, self.created = True, []
+        self.expired = 0        # requests answered with MA 2.11's closed setup window
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *args): pass
@@ -46,9 +49,15 @@ class FakeMA:
                 self.send_response(code); self.send_header('Content-Length', str(len(body))); self.end_headers()
                 self.wfile.write(body)
             def do_GET(self):
+                if fake.expired:
+                    fake.expired -= 1
+                    return self.reply(403, fake.EXPIRED)
                 self.reply(403 if fake.has_user else 200)
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                if fake.expired:
+                    fake.expired -= 1
+                    return self.reply(403, fake.EXPIRED)
                 if fake.has_user: return self.reply(403)
                 fake.created.append((body['username'], body['password'])); fake.has_user = True
                 self.reply(200, b'{"success": true}')

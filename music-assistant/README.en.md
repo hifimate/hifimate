@@ -5,7 +5,7 @@
 [Music Assistant](https://www.music-assistant.io/) (MA below) manages a local music library and streaming music sources, and lets you play and queue from a web page or a phone.
 
 HiFiMate deploys the [Music Assistant Custom Loader](https://github.com/neqq3/ma_custom_loader) maintained by [neqq3](https://github.com/neqq3)
-(the official MA 2.10.9 image plus the ability to load custom music providers at start-up, without modifying MA itself), together with the same project's provider subscriber. Thanks to the Music Assistant team and neqq3.
+(the official MA 2.11.1 image plus the ability to load custom music providers at start-up, without modifying MA itself), together with the same project's provider subscriber. Thanks to the Music Assistant team and neqq3.
 
 HiFiMate deploys it together by default, with these integrations:
 
@@ -131,7 +131,7 @@ sudo docker compose start server
 
 ## Upgrading MA
 
-HiFiMate uses the verified MA 2.10.9. The image version is written in `.env`, and neither reinstalling nor `hifimate upgrade` changes it.
+HiFiMate uses the verified MA 2.11.1. The image version is written in `.env`; reinstalling and `hifimate upgrade` move a `.env` that is still on HiFiMate's previous default (2.10.9) to 2.11.1, and leave any other version alone.
 If you want to change the version yourself (you must confirm compatibility yourself):
 
 1. Stop playback and back up the data as in the previous section.
@@ -151,7 +151,7 @@ To go back to the previous version, change `.env` back, restore the backed-up da
 
 | Container | Purpose |
 |---|---|
-| `hifimate-music-assistant` | MA itself (the official 2.10.9 image plus a start-up script that loads custom music providers) |
+| `hifimate-music-assistant` | MA itself (the official 2.11.1 image plus a start-up script that loads custom music providers) |
 | `hifimate-music-assistant-web` | Web entry point (nginx): the MA web page, the control page, the spectrum and room correction |
 | `hifimate-ncm-api` | NetEase Cloud Music (网易云音乐) API, used for lyrics |
 | `hifimate-migu-api` | Migu Music API, used for the Migu provider and lyrics; built locally at install time |

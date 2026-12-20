@@ -2,7 +2,7 @@
 
 把咪咕音乐作为 Music Assistant（MA）的音乐源，做法和网易云一样：MA 不直接请求咪咕，而是请求本机的 [migu-api-enhanced](https://github.com/Domdkw/miguMusic-api-enhanced) 服务（相当于 `NeteaseCloudMusicApiEnhanced` 之于网易云）。
 
-随 HiFi 提供，在 **MA 2.10.9**（HiFi 的默认镜像）上测试。
+随 HiFi 提供，在 **MA 2.11.1**（HiFi 的默认镜像）上测试。
 
 ## 功能
 

@@ -125,7 +125,7 @@ Bluetooth quality depends on the phone and the Bluetooth codec, and usually does
 ### Music Assistant
 
 HiFiMate does not use the stock Music Assistant but the [Music Assistant Custom Loader](https://github.com/neqq3/ma_custom_loader)
-maintained by [neqq3](https://github.com/neqq3): it is based on the official Music Assistant 2.10.9 image and only adds loading of custom
+maintained by [neqq3](https://github.com/neqq3): it is based on the official Music Assistant 2.11.1 image and only adds loading of custom
 music providers at startup, without changing MA's own code. Thanks to the [Music Assistant](https://www.music-assistant.io/) team and to neqq3.
 
 Music providers you can use:

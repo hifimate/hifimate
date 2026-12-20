@@ -376,7 +376,7 @@ if [ "$WITH_MUSIC_ASSISTANT" -eq 1 ]; then
             old_umask=$(umask)
             umask 077
             cat > "$ma_env" <<EOF
-MUSIC_ASSISTANT_IMAGE=ghcr.io/neqq3/ma-custom-loader-amd64:2.10.9
+MUSIC_ASSISTANT_IMAGE=ghcr.io/neqq3/ma-custom-loader-amd64:2.11.1
 MUSIC_ASSISTANT_WEB_IMAGE=nginx:1.27-alpine
 MUSIC_ASSISTANT_CONTAINER_NAME=hifimate-music-assistant
 MUSIC_ASSISTANT_WEB_CONTAINER_NAME=hifimate-music-assistant-web
@@ -419,6 +419,9 @@ EOF
         ensure_env_var MUSIC_ASSISTANT_MIGU_API_CONTAINER_NAME 'hifimate-migu-api'
         ensure_env_var MUSIC_ASSISTANT_MIGU_API_BIND '127.0.0.1'
         ensure_env_var MUSIC_ASSISTANT_MIGU_API_PORT '3004'
+        # A .env still on the previous HiFi default moves to the verified one;
+        # a version the user picked stays.
+        sed -i 's|^MUSIC_ASSISTANT_IMAGE=ghcr.io/neqq3/ma-custom-loader-amd64:2.10.9$|MUSIC_ASSISTANT_IMAGE=ghcr.io/neqq3/ma-custom-loader-amd64:2.11.1|' "$ma_env"
         # Existing .env is user-editable and survives reinstall/upgrade.
         mkdir -p "$MUSIC_ASSISTANT_DATA_DIR" "$MUSIC_LIBRARY_DIR"
         custom_providers_dir=$(awk -F= '$1 == "MUSIC_ASSISTANT_CUSTOM_PROVIDERS_DIR" {print substr($0,index($0,"=")+1); exit}' "$ma_env")
@@ -566,11 +569,24 @@ if [ "$WITH_MUSIC_ASSISTANT" -eq 1 ] && [ "$APPLY" -eq 1 ]; then
     # caller or asked in a terminal, never skipped; hifimate-ctrl below is made
     # only once MA has that user. An MA that already has users is left as it is.
     ma_compose up -d --wait --wait-timeout 180 server
-    if [ "$NON_INTERACTIVE" -eq 1 ]; then
-        python3 -B "$ROOT/scripts/ma_setup.py" --non-interactive || exit 1
-    else
-        python3 -B "$ROOT/scripts/ma_setup.py" || exit 1
+    # MA 2.11 takes its first-time setup only in the first 15 minutes after it
+    # started: an MA that has been up longer without an owner is restarted once.
+    ma_setup_run() {
+        if [ "$NON_INTERACTIVE" -eq 1 ]; then
+            python3 -B "$ROOT/scripts/ma_setup.py" --non-interactive
+        else
+            python3 -B "$ROOT/scripts/ma_setup.py"
+        fi
+    }
+    ma_setup_status=0
+    ma_setup_run || ma_setup_status=$?
+    if [ "$ma_setup_status" -eq 2 ]; then
+        ma_compose restart server
+        ma_compose up -d --wait --wait-timeout 180 server
+        ma_setup_status=0
+        ma_setup_run || ma_setup_status=$?
     fi
+    [ "$ma_setup_status" -eq 0 ] || exit 1
     ma_compose stop server
     # /ctrl reads MA's queue (now playing): a least-privileged MA user and a
     # long-lived token, made by MA's own code in its image while the server
